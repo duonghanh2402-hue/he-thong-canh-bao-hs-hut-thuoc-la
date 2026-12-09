@@ -151,6 +151,11 @@
       border-color: #f4b142;
       color: #fff6d8;
     }
+    .status-banner.offline {
+      background: linear-gradient(135deg, #2b3445, #1b2230);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
     .status-banner.danger {
       background: linear-gradient(135deg, #971f32, #691423);
       border-color: #ff667b;
@@ -559,8 +564,8 @@
       el("currentCodeFoot").textContent = currentDevice;
 
       if (!d) {
-        el("statusBanner").className = "status-banner warn";
-        el("statusBanner").textContent = `Chưa nhận được dữ liệu từ thiết bị ${currentDevice}`;
+        el("statusBanner").className = "status-banner offline";
+        el("statusBanner").textContent = "Thiết bị đang tắt nguồn hoặc mất kết nối Wi-Fi";
         el("onlinePill").className = "pill offline";
         el("onlineText").textContent = "Chưa có dữ liệu";
         renderThresholdBoxes(-1);
@@ -568,6 +573,8 @@
       }
 
       const online = isDeviceOnline(currentDevice, d);
+      const disconnectedOrNoSensor = !online || d.sensorReady === false;
+
       el("onlinePill").className = online ? "pill online" : "pill offline";
       el("onlineText").textContent = online ? "Đang trực tuyến" : "Mất kết nối";
 
@@ -576,8 +583,13 @@
 
       const lv = Number(d.alertLevel || 0);
       const banner = el("statusBanner");
-      banner.className = lv === 2 ? "status-banner danger" : lv === 1 ? "status-banner warn" : "status-banner normal";
-      banner.textContent = d.status || "Hệ thống đang giám sát";
+      if (disconnectedOrNoSensor) {
+        banner.className = "status-banner offline";
+        banner.textContent = "Thiết bị đang tắt nguồn hoặc mất kết nối Wi-Fi";
+      } else {
+        banner.className = lv === 2 ? "status-banner danger" : lv === 1 ? "status-banner warn" : "status-banner normal";
+        banner.textContent = d.status || "Hệ thống đang giám sát";
+      }
 
       el("temp").textContent = d.temperature !== undefined ? Number(d.temperature).toFixed(1) : "--";
       el("hum").textContent = d.humidity !== undefined ? Number(d.humidity).toFixed(1) : "--";
@@ -597,12 +609,14 @@
         lv === 1 ? "Khí/mùi bất thường (40 – 60 kΩ)" :
                    "Bình thường (> 60 kΩ)";
 
-      renderThresholdBoxes(lv);
+      renderThresholdBoxes(disconnectedOrNoSensor ? -1 : lv);
 
       el("systemTime").textContent = d.systemTime || "--:--:-- --/--/----";
       el("lastSync").textContent = "Tải dữ liệu từ Firebase lúc: " + new Date().toLocaleTimeString("vi-VN");
       el("latestDetection").textContent = d.latestDetection || "Chưa có cảnh báo";
-      el("eventText").textContent = d.event || "Không phát hiện khói thuốc, hệ thống đang giám sát.";
+      el("eventText").textContent = disconnectedOrNoSensor
+        ? "Thiết bị đang tắt nguồn hoặc mất kết nối Wi-Fi."
+        : (d.event || "Không phát hiện khói thuốc, hệ thống đang giám sát.");
 
       el("wifiTxt").textContent = "Wi-Fi: " + (d.wifi || "Chưa kết nối");
       el("ipTxt").textContent = "IP nội bộ: " + (d.ip || "--");
